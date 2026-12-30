@@ -1,0 +1,87 @@
+/* Grade 3 Collapse / Uncollapse styles (drop-in, Day/Night friendly) */
+:focus-visible {
+  outline: 3px solid var(--accent, #0f6e62);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.g3-collapse-toolbar-btn,
+.g3-collapse-inside-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.g3-collapse-inside-btn {
+  border: 1px solid var(--border, #d6d3c9);
+  background: var(--bg-card, #fff);
+  color: var(--ink, #1e242b);
+  border-radius: 8px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+}
+
+body.g3-sidebar-collapsed .sidebar {
+  display: none;
+}
+
+body.g3-sidebar-collapsed .main-wrapper {
+  margin-left: 0 !important;
+}
+
+body.g3-sidebar-collapsed .mobile-menu-btn {
+  display: inline-flex !important;
+}
+
+.g3-section-collapse-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  padding: 10px 4px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.g3-section-collapse-btn:hover {
+  color: var(--accent, #0f6e62);
+}
+
+.g3-collapse-chevron {
+  font-size: 0.85rem;
+  transition: transform 0.18s ease;
+}
+
+.g3-section-collapse-btn[aria-expanded="true"] .g3-collapse-chevron {
+  transform: rotate(90deg);
+}
+
+@media (max-width: 960px) {
+  .g3-collapse-toolbar-btn,
+  .g3-collapse-inside-btn {
+    display: none;
+  }
+
+  body.g3-sidebar-collapsed .sidebar {
+    display: flex;
+  }
+}
+
+@media print {
+  .g3-collapsible-body[hidden] {
+    display: block !important;
+  }
+}

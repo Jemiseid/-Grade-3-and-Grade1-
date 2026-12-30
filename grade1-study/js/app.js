@@ -76,10 +76,6 @@
     if (registry.books.length > 0 && Object.keys(state.expandedBooks).length === 0) {
       state.expandedBooks[registry.books[0].id] = true;
     }
-    state.sidebarCollapsed = safeLocalGet(SIDEBAR_COLLAPSE_KEY, false) === true;
-    var collapsedSections = safeLocalGet(COLLAPSED_SECTIONS_KEY, {});
-    state.collapsedNoteSections = (collapsedSections && typeof collapsedSections === 'object') ? collapsedSections : {};
-    applySidebarCollapse(false);
   }
 
   function persistUserState() {
@@ -374,38 +370,6 @@
     if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
-  // Collapse / Uncollapse the sidebar (persisted, keyboard + ARIA friendly).
-  function applySidebarCollapse(shouldSave) {
-    var collapsed = !!state.sidebarCollapsed;
-    document.body.classList.toggle('sidebar-collapsed', collapsed);
-    var mainBtn = document.getElementById('sidebar-collapse-btn');
-    var insideBtn = document.getElementById('sidebar-collapse-inside-btn');
-    var menuBtn = document.getElementById('menu-toggle-btn');
-    var label = collapsed ? 'የጎን ማውጫውን ክፈት (Uncollapse)' : 'የጎን ማውጫውን አጥፋ (Collapse)';
-    if (mainBtn) {
-      mainBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      mainBtn.setAttribute('aria-label', label);
-      mainBtn.setAttribute('title', label + ' (Alt+C)');
-      var lbl = mainBtn.querySelector('.tool-btn-label');
-      if (lbl) lbl.textContent = collapsed ? 'ማውጫ ክፈት' : 'ማውጫ አጥፋ';
-    }
-    if (insideBtn) {
-      insideBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      insideBtn.setAttribute('aria-label', label);
-      insideBtn.textContent = collapsed ? '»' : '«';
-    }
-    var sidebarEl = document.getElementById('sidebar');
-    var drawerOpen = !!(sidebarEl && sidebarEl.classList.contains('open'));
-    if (menuBtn) menuBtn.setAttribute('aria-expanded', (!collapsed && drawerOpen) ? 'true' : 'false');
-    if (shouldSave) safeLocalSet(SIDEBAR_COLLAPSE_KEY, collapsed);
-  }
-
-  function toggleSidebarCollapse(force) {
-    state.sidebarCollapsed = typeof force === 'boolean' ? force : !state.sidebarCollapsed;
-    if (state.sidebarCollapsed) toggleMobileDrawer(false);
-    applySidebarCollapse(true);
-  }
-
   function renderSidebar() {
     var nav = document.getElementById('sidebar-nav');
     var progressBox = document.getElementById('sidebar-progress');
@@ -436,7 +400,7 @@
 
     function buildBookGroup(book) {
       var prog = countBookProgress(book);
-      var isExpanded = !!state.expandedBooks[book.id] || state.bookId === book.id;
+      var isExpanded = true; // Delegated collapse controller applies saved state.
       var allDone = prog.total > 0 && prog.done === prog.total;
       var out = [];
 
@@ -445,7 +409,7 @@
         '<button type="button" class="book-accordion-btn" id="book-toggle-' + escapeHtml(book.id) + '"' +
           ' aria-expanded="' + (isExpanded ? 'true' : 'false') + '"' +
           ' aria-controls="book-chapters-' + escapeHtml(book.id) + '"' +
-          ' data-toggle-book="' + escapeHtml(book.id) + '">' +
+          ' data-collapse-book="' + escapeHtml(book.id) + '">' +
           '<span class="book-btn-left">' +
             '<span class="book-color-dot" style="background:' + escapeHtml(book.color || '#0f6b5e') + ';"></span>' +
             '<span class="book-btn-title">' + escapeHtml(book.icon || '📘') + ' ' + escapeHtml(book.title) + '</span>' +
@@ -457,7 +421,7 @@
         '</button>'
       );
 
-      out.push('<ul class="chapter-list' + (isExpanded ? ' open' : '') + '" id="book-chapters-' + escapeHtml(book.id) + '" aria-labelledby="book-toggle-' + escapeHtml(book.id) + '">');
+      out.push('<ul class="chapter-list' + (isExpanded ? ' open' : '') + '" id="book-chapters-' + escapeHtml(book.id) + '" aria-labelledby="book-toggle-' + escapeHtml(book.id) + '"' + (isExpanded ? '' : ' hidden') + '>');
       (book.chapters || []).forEach(function (ch) {
         var isCurrent = state.view === 'chapter' && state.bookId === book.id && state.chapterId === ch.id;
         var isDone = !!state.completed[ch.id];
@@ -505,14 +469,6 @@
       btn.addEventListener('click', function () {
         navigateToMedia('pdfs');
         toggleMobileDrawer(false);
-      });
-    });
-
-    nav.querySelectorAll('[data-toggle-book]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var bid = btn.getAttribute('data-toggle-book');
-        state.expandedBooks[bid] = !state.expandedBooks[bid];
-        renderSidebar();
       });
     });
 
@@ -719,16 +675,21 @@
           return '<li>' + escapeHtml(s) + '</li>';
         }).join('') + '</ul>';
       }
+      var cardBodyId = 'chapter-card-body-' + escapeHtml(ch.id);
       html.push(
-        '<div class="toc-chapter-card">' +
-          '<div class="toc-chapter-head">' +
-            '<div>' +
-              '<h3>' + escapeHtml(ch.title) + (isDone ? ' <span class="done-badge">✓ ተጠንቷል</span>' : (!isUnlocked ? ' <span class="lock-badge" title="በቅደም ተከተል፦ ቀዳሚ ምዕራፎችን አጠናቅቅ">🔒</span>' : '')) + '</h3>' +
-              '<small style="color:var(--ink-muted);">' + escapeHtml(ch.pageRange || '') + '</small>' +
+        '<div class="toc-chapter-card collapsible-section">' +
+          '<button type="button" class="section-collapse-btn" data-collapse-chapter-card="' + escapeHtml(ch.id) + '"' +
+            ' aria-expanded="true" aria-controls="' + cardBodyId + '">' +
+            '<span><h3 style="display:inline;">' + escapeHtml(ch.title) + (isDone ? ' <span class="done-badge">✓ ተጠንቷል</span>' : (!isUnlocked ? ' <span class="lock-badge" title="በቅደም ተከተል፦ ቀዳሚ ምዕራፎችን አጠናቅቅ">🔒</span>' : '')) + '</h3>' +
+            '<small style="color:var(--ink-muted);display:block;">' + escapeHtml(ch.pageRange || '') + '</small></span>' +
+            '<span class="section-collapse-chevron" aria-hidden="true">▶</span>' +
+          '</button>' +
+          '<div class="collapsible-body" id="' + cardBodyId + '">' +
+            '<div class="toc-chapter-head">' +
+              (subHtml || '<p style="margin:0;color:var(--ink-muted);font-size:0.86rem;">የዚህ ምዕራፍ ሙሉ ማብራሪያና ፈተና ለማየት ከታች ይክፈቱ።</p>') +
             '</div>' +
             '<button type="button" class="tool-btn primary" data-open-chapter="' + escapeHtml(book.id + '|' + ch.id) + '">ምዕራፉን ክፈት →</button>' +
           '</div>' +
-          subHtml +
         '</div>'
       );
     });
@@ -861,11 +822,11 @@
 
     (p2.sections || []).forEach(function (sec, idx) {
       var sid = 'note-' + (sec.heading || idx);
-      var isOpen = !state.collapsedNoteSections[sid];
+      var isOpen = true;
       html.push('<div class="study-card collapsible-section">');
       if (sec.heading) {
         html.push(
-          '<button type="button" class="section-collapse-btn" data-note-section-toggle="' + escapeHtml(sid) + '"' +
+          '<button type="button" class="section-collapse-btn" data-collapse-note="' + escapeHtml(sid) + '"' +
             ' aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="note-sec-' + idx + '">' +
             '<h2>' + escapeHtml(sec.heading) + '</h2>' +
             '<span class="section-collapse-chevron" aria-hidden="true">▶</span>' +
@@ -1017,15 +978,6 @@
       });
     }
 
-    main.querySelectorAll('[data-note-section-toggle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var sid = btn.getAttribute('data-note-section-toggle');
-        state.collapsedNoteSections[sid] = !state.collapsedNoteSections[sid];
-        safeLocalSet(COLLAPSED_SECTIONS_KEY, state.collapsedNoteSections);
-        renderChapterView(main, book, chapter);
-      });
-    });
-
     main.querySelectorAll('[data-switch-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.tab = btn.getAttribute('data-switch-tab');
@@ -1098,12 +1050,12 @@
   function renderAll() {
     applyTheme();
     applyFontSize();
-    applySidebarCollapse(false);
     updateParentToggleBtn();
     updateUserHeader();
     updateMobileBottomNav();
     renderSidebar();
     renderMain();
+    if (global.Grade1Collapse) global.Grade1Collapse.sync();
   }
 
   // Global Search across all books, TOCs, Part 1, Part 2, and Part 3
@@ -1448,17 +1400,14 @@
     var printChapterBtn = document.getElementById('print-chapter-btn');
     var printBookBtn = document.getElementById('print-book-btn');
 
-    var collapseBtn = document.getElementById('sidebar-collapse-btn');
-    var collapseInsideBtn = document.getElementById('sidebar-collapse-inside-btn');
     var mistakeModal = document.getElementById('mistake-review-modal');
     var mistakeCloseBtn = document.getElementById('close-mistake-review-btn');
 
     if (menuBtn) menuBtn.addEventListener('click', function () {
-      if (!state.sidebarCollapsed || global.innerWidth <= 900) toggleMobileDrawer(true);
-      else toggleSidebarCollapse(false);
+      var collapsed = global.Grade1Collapse ? global.Grade1Collapse.isCollapsed('sidebar') : false;
+      if (!collapsed || global.innerWidth <= 900) toggleMobileDrawer(true);
+      else if (global.Grade1Collapse) global.Grade1Collapse.setCollapsed('sidebar', false);
     });
-    if (collapseBtn) collapseBtn.addEventListener('click', function () { toggleSidebarCollapse(); });
-    if (collapseInsideBtn) collapseInsideBtn.addEventListener('click', function () { toggleSidebarCollapse(); });
     if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', function () { toggleMobileDrawer(false); });
     if (backdrop) backdrop.addEventListener('click', function () { toggleMobileDrawer(false); });
     if (brandBtn) brandBtn.addEventListener('click', function () { navigateToDashboard(); toggleMobileDrawer(false); });
@@ -1469,25 +1418,13 @@
       });
     }
 
-    // Keyboard accessibility: Alt+C toggles sidebar collapse, Escape closes
-    // drawers/modals or restores a collapsed sidebar.
+    // Keyboard accessibility for Escape closing modals is handled here;
+    // Alt+C / Escape sidebar behavior lives in collapse-delegation.js.
     document.addEventListener('keydown', function (ev) {
-      if (ev.altKey && (ev.key === 'c' || ev.key === 'C') && !ev.ctrlKey && !ev.metaKey) {
-        ev.preventDefault();
-        toggleSidebarCollapse();
-        return;
-      }
-      if (ev.key === 'Escape') {
-        var openModal = document.querySelector('.modal-overlay.open');
-        var sidebar = document.getElementById('sidebar');
-        if (mistakeModal && mistakeModal.classList.contains('open')) mistakeModal.classList.remove('open');
-        else if (openModal) openModal.classList.remove('open');
-        else if (sidebar && sidebar.classList.contains('open')) toggleMobileDrawer(false);
-        else if (state.sidebarCollapsed && global.innerWidth > 900) {
-          toggleSidebarCollapse(false);
-          if (collapseBtn) collapseBtn.focus();
-        }
-      }
+      if (ev.key !== 'Escape') return;
+      var openModal = document.querySelector('.modal-overlay.open');
+      if (mistakeModal && mistakeModal.classList.contains('open')) mistakeModal.classList.remove('open');
+      else if (openModal) openModal.classList.remove('open');
     });
 
     if (parentBtn) {
