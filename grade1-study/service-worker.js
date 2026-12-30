@@ -1,7 +1,7 @@
 /* Service Worker for Ubaidah Hasan Ibrahim Grade 1 Study & Exam PWA (100% Offline Support + Auto Update) */
 'use strict';
 
-var CACHE_NAME = 'grade1-study-pwa-v7';
+var CACHE_NAME = 'grade1-study-pwa-v8';
 
 var CORE_ASSETS = [
   './',
@@ -24,7 +24,8 @@ var CORE_ASSETS = [
   './js/auth.js',
   './js/quiz-engine.js',
   './js/media-center.js',
-  './js/app.js'
+  './js/app.js',
+  './js/collapse-delegation.js'
 ];
 
 self.addEventListener('install', function (event) {

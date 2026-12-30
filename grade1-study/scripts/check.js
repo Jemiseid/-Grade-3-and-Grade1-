@@ -125,6 +125,9 @@ const sw = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 
 const guards = [
   [html.includes('id="sidebar-collapse-btn"'), 'Missing sidebar collapse button in index.html'],
+  [files.includes('js/collapse-delegation.js'), 'Missing collapse-delegation.js'],
+  [fs.readFileSync(path.join(root, 'js', 'collapse-delegation.js'), 'utf8').includes("document.addEventListener('click', handleClick, true)"), 'Missing delegated collapse click handler'],
+  [fs.readFileSync(path.join(root, 'js', 'collapse-delegation.js'), 'utf8').includes("document.addEventListener('keydown', handleKeydown, true)"), 'Missing delegated collapse keyboard handler'],
   [html.includes('aria-controls="sidebar"'), 'Missing aria-controls on sidebar toggle'],
   [appCode.includes('body.sidebar-collapsed') || css.includes('body.sidebar-collapsed'), 'Missing sidebar-collapsed styles'],
   [appCode.includes('SIDEBAR_COLLAPSE_KEY'), 'Missing persisted sidebar collapse state'],
@@ -134,7 +137,7 @@ const guards = [
   [quizCode.includes('renderSectionToggle'), 'Missing collapsible exam sections'],
   [authCode.includes('recordExamScore') && authCode.includes('getExamHistory'), 'Missing exam result persistence helpers'],
   [appCode.includes('buildExamSummaryHtml'), 'Missing exam result summary on dashboard'],
-  [sw.includes('grade1-study-pwa-v7'), 'Service worker cache version was not bumped']
+  [sw.includes('grade1-study-pwa-v8'), 'Service worker cache version was not bumped']
 ];
 guards.forEach(([ok, msg]) => { if (!ok) errors.push(msg); });
 

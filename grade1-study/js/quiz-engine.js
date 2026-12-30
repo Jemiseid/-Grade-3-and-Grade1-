@@ -104,10 +104,9 @@
   }
 
   function renderSectionToggle(sectionId, title, state) {
-    var isOpen = !state.collapsedSections[sectionId];
     return (
-      '<button type="button" class="section-collapse-btn" data-section-toggle="' + escapeHtml(sectionId) + '"' +
-        ' aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="exam-sec-' + escapeHtml(sectionId) + '">' +
+      '<button type="button" class="section-collapse-btn" data-collapse-exam-section="' + escapeHtml(sectionId) + '"' +
+        ' aria-expanded="true" aria-controls="exam-sec-' + escapeHtml(sectionId) + '">' +
         '<h3 class="exam-section-title" style="margin:0;">' + escapeHtml(title) + '</h3>' +
         '<span class="section-collapse-chevron" aria-hidden="true">▶</span>' +
       '</button>'
@@ -115,7 +114,7 @@
   }
 
   function sectionBodyStart(sectionId, state) {
-    return '<div class="collapsible-body" id="exam-sec-' + escapeHtml(sectionId) + '"' + (state.collapsedSections[sectionId] ? ' hidden' : '') + '>';
+    return '<div class="collapsible-body" id="exam-sec-' + escapeHtml(sectionId) + '">';
   }
 
   function renderMistakeReview(mistakes) {
@@ -620,6 +619,7 @@
 
     container.innerHTML = html.join('');
     bindEvents(container, chapter, opts);
+    if (global.Grade1Collapse) global.Grade1Collapse.sync();
   }
 
   function bindEvents(container, chapter, opts) {
@@ -627,14 +627,6 @@
     var cacheKey = storageKey || chapter.id;
     var state = getOrCreateState(cacheKey, storageKey);
 
-    container.querySelectorAll('[data-section-toggle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var sid = btn.getAttribute('data-section-toggle');
-        state.collapsedSections[sid] = !state.collapsedSections[sid];
-        savePersistedState(storageKey, state);
-        renderExam(container, chapter, opts);
-      });
-    });
 
     container.querySelectorAll('[data-tf-id]').forEach(function (btn) {
       btn.addEventListener('click', function () {

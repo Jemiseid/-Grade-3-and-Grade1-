@@ -2609,7 +2609,9 @@ body.sidebar-collapsed .menu-toggle-btn {
   transform: rotate(90deg);
 }
 
-.collapsible-body[hidden] {
+.collapsible-body[hidden],
+.chapter-list[hidden],
+[hidden] {
   display: none !important;
 }
 
